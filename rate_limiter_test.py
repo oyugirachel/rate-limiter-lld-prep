@@ -3,19 +3,19 @@ import pytest
 import rate_limiter as rl
 
 class DummyTime:
-    def __init__(self, start: int = 0):
+    def __init__(self, start: int = 0) -> None:
         self._t = start
 
-    def time(self):
+    def time(self) -> int:
         return self._t
 
-    def advance(self, sec: int):
+    def advance(self, sec: int) -> int:
         self._t += sec
         return self._t
 
 
 @pytest.fixture
-def dummy_time(monkeypatch):
+def dummy_time(monkeypatch) -> DummyTime:
     dt = DummyTime()
     monkeypatch.setattr(time, "time", dt.time)
     return dt
@@ -30,7 +30,7 @@ def dummy_time(monkeypatch):
         rl.LeakyBucketLimiter,
     ],
 )
-def test_basic_rate_limiting(limiter_cls, dummy_time):
+def test_basic_rate_limiting(limiter_cls, dummy_time) -> None:
     cfg = rl.RateLimiterConfig.RateLimiterConfigBuilder().set_limit(2).set_window_size(5).build()
     limiter = limiter_cls(cfg)
 
@@ -46,7 +46,7 @@ def test_basic_rate_limiting(limiter_cls, dummy_time):
     assert limiter.allow_request(client) is False
 
 
-def test_token_bucket_refill(monkeypatch, dummy_time):
+def test_token_bucket_refill(monkeypatch, dummy_time) -> None:
     cfg = rl.RateLimiterConfig.RateLimiterConfigBuilder().set_limit(1).set_window_size(10).build()
     limiter = rl.TokenBucketLimiter(cfg)
     client = "y"
@@ -56,7 +56,7 @@ def test_token_bucket_refill(monkeypatch, dummy_time):
     assert limiter.allow_request(client) is True
 
 
-def test_leaky_bucket_ordering(dummy_time):
+def test_leaky_bucket_ordering(dummy_time) -> None:
     cfg = rl.RateLimiterConfig.RateLimiterConfigBuilder().set_limit(1).set_window_size(5).build()
     limiter = rl.LeakyBucketLimiter(cfg)
     client = "z"
@@ -66,7 +66,7 @@ def test_leaky_bucket_ordering(dummy_time):
     assert limiter.allow_request(client) is True
 
 
-def test_logging_decorator(capfd, dummy_time):
+def test_logging_decorator(capfd, dummy_time) -> None:
     cfg = rl.RateLimiterConfig.RateLimiterConfigBuilder().set_limit(1).set_window_size(5).build()
     base = rl.FixedWindowLimiter(cfg)
     logger = rl.Logger()
@@ -77,7 +77,7 @@ def test_logging_decorator(capfd, dummy_time):
     captured = capfd.readouterr()
     assert "Rate limit exceeded for: u" in captured.out
 
-def test_request_command_prints(capfd, dummy_time):
+def test_request_command_prints(capfd, dummy_time) -> None:
     cfg = rl.RateLimiterConfig.RateLimiterConfigBuilder().set_limit(1).set_window_size(1).build()
     limiter = rl.FixedWindowLimiter(cfg)
     cmd = rl.RequestCommand(limiter, "a")
@@ -87,7 +87,7 @@ def test_request_command_prints(capfd, dummy_time):
     assert "Request for a Allowed" in out
     assert "Request for a Denied" in out
 
-def test_rate_limiter_manager_singleton():
+def test_rate_limiter_manager_singleton() -> None:
     m1 = rl.RateLimiterManager.get_instance()
     m2 = rl.RateLimiterManager.get_instance()
     assert m1 is m2
@@ -96,6 +96,6 @@ def test_rate_limiter_manager_singleton():
     m1.set_limiter(limiter)
     assert m2.get_limiter() is limiter
 
-def test_factory_returns_none_for_unknown():
+def test_factory_returns_none_for_unknown() -> None:
     cfg = rl.RateLimiterConfig.RateLimiterConfigBuilder().set_limit(1).set_window_size(1).build()
     assert rl.RateLimiterFactory.create_limiter("UNKNOWN", cfg) is None
